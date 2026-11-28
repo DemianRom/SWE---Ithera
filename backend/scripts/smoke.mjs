@@ -162,6 +162,7 @@ async function main() {
   });
   if (!group) return;
   const gid = group.id;
+  users.groupId = gid; // Permite limpiar el viaje también si termina antes el recorrido.
 
   await step('Unirse a viaje público con código (POST /groups/join)', async () => {
     await api(b.token, 'POST', '/groups/join', { codigo: group.codigo_invitacion });
@@ -383,6 +384,20 @@ async function main() {
     });
   });
 
+  const assertBalances = (balances, expected) => {
+    for (const [userId, amount] of Object.entries(expected)) {
+      const actual = balances?.[userId];
+      assert(actual !== undefined && actual !== null && Number(actual) === amount,
+        `saldo de ${userId}: esperado ${amount}, llegó ${actual}`);
+    }
+  };
+  const beforePayment = { [ua]: 500, [ub]: -50, [uc]: -450 };
+  const afterPayment = { [ua]: 200, [ub]: -50, [uc]: -150 };
+  await step('Saldos individuales antes del pago', async () => {
+    const res = await api(a.token, 'GET', `/budget/${gid}/balances`);
+    assertBalances(res.data, beforePayment);
+  });
+
   const payment = await step('Registrar pago entre compañeros con comprobante', async () => {
     assert(doc, 'falta el documento del paso anterior');
     const res = await api(c.token, 'POST', `/budget/${gid}/settlements/payments`, {
@@ -395,6 +410,9 @@ async function main() {
     });
     const item = res.paymentHistory?.find((p) => p.status === 'pendiente_validacion');
     assert(item?.id, 'el pago no aparece como pendiente de validación');
+    assertBalances(res.balances, beforePayment);
+    const balances = await api(a.token, 'GET', `/budget/${gid}/balances`);
+    assertBalances(balances.data, beforePayment);
     return item;
   });
 
@@ -405,6 +423,103 @@ async function main() {
     });
     const item = res.paymentHistory?.find((p) => String(p.id) === String(payment.id));
     assert(item?.status === 'confirmado', `estado final: ${item?.status}`);
+    assertBalances(res.balances, afterPayment);
+    const balances = await api(a.token, 'GET', `/budget/${gid}/balances`);
+    assertBalances(balances.data, afterPayment);
+    await expectStatus(a.token, 'PATCH', `/budget/${gid}/settlements/payments/${payment.id}/review`,
+      { status: 'confirmado' }, 400);
+    const afterRetry = await api(a.token, 'GET', `/budget/${gid}/balances`);
+    assertBalances(afterRetry.data, afterPayment);
+  });
+
+  const rejectedPayment = await step('Rechazar pago parcial sin alterar saldos', async () => {
+    const route = `/budget/${gid}/settlements/payments`;
+    const registered = await api(c.token, 'POST', route, {
+      from_user_id: uc,
+      to_user_id: ua,
+      amount: 100,
+      payment_method: 'efectivo_presencial',
+      note: 'Pago de prueba para rechazo',
+    });
+    const item = registered.paymentHistory?.find((p) => p.status === 'pendiente_validacion');
+    assert(item?.id, 'el pago para rechazo no aparece pendiente');
+    assertBalances(registered.balances, afterPayment);
+    const review = `${route}/${item.id}/review`;
+    await expectStatus(c.token, 'PATCH', review, { status: 'rechazado', rejection_reason: 'Prueba' }, 403);
+    await expectStatus(a.token, 'PATCH', review, { status: 'rechazado' }, 400);
+    const rejected = await api(a.token, 'PATCH', review, {
+      status: 'rechazado', rejection_reason: 'Comprobante incorrecto',
+    });
+    const result = rejected.paymentHistory?.find((p) => String(p.id) === String(item.id));
+    assert(result?.status === 'rechazado', `estado final: ${result?.status}`);
+    assert(result?.rejection_reason === 'Comprobante incorrecto', 'no se conservó el motivo de rechazo');
+    assertBalances(rejected.balances, afterPayment);
+    const balances = await api(a.token, 'GET', `/budget/${gid}/balances`);
+    assertBalances(balances.data, afterPayment);
+    return result;
+  });
+
+  const correctedPayment = await step('Corregir un pago rechazado mediante un registro nuevo', async () => {
+    assert(rejectedPayment?.id, 'falta el pago rechazado');
+    const route = `/budget/${gid}/settlements/payments`;
+    const correction = { amount: 90, payment_method: 'efectivo_presencial', note: 'Pago corregido' };
+    await expectStatus(c.token, 'PATCH', `${route}/${rejectedPayment.id}`, correction, 400);
+    const registered = await api(c.token, 'POST', route, {
+      from_user_id: uc, to_user_id: ua, amount: 100, payment_method: 'efectivo_presencial',
+      note: 'Nuevo pago tras rechazo',
+    });
+    const item = registered.paymentHistory?.find((p) => p.status === 'pendiente_validacion');
+    assert(item?.id && String(item.id) !== String(rejectedPayment.id), 'falta el nuevo pago');
+    const updated = await api(c.token, 'PATCH', `${route}/${item.id}`, correction);
+    const corrected = updated.paymentHistory?.find((p) => String(p.id) === String(item.id));
+    assert(corrected?.status === 'pendiente_validacion' && Number(corrected.amount) === 90,
+      'no se guardó la corrección del pago pendiente');
+    assertBalances(updated.balances, afterPayment);
+    return corrected;
+  });
+
+  await step('Confirmaciones simultáneas: un solo éxito y un solo efecto', async () => {
+    assert(correctedPayment?.id, 'falta el pago corregido');
+    const route = `/budget/${gid}/settlements/payments/${correctedPayment.id}/review`;
+    const responses = await Promise.all([1, 2].map(() =>
+      api(a.token, 'PATCH', route, { status: 'confirmado' }, { raw: true })));
+    const statuses = responses.map((res) => res.status).sort();
+    const dashboard = await api(a.token, 'GET', `/budget/${gid}/dashboard`);
+    const item = dashboard.paymentHistory?.find((p) => String(p.id) === String(correctedPayment.id));
+    const expected = { [ua]: 110, [ub]: -50, [uc]: -60 };
+    assert(item?.status === 'confirmado', `estado final: ${item?.status}; HTTP ${statuses}`);
+    assertBalances(dashboard.balances, expected);
+    const balances = await api(a.token, 'GET', `/budget/${gid}/balances`);
+    assertBalances(balances.data, expected);
+    assert(statuses.join() === '200,400', `revisiones simultáneas: HTTP ${statuses}; se esperaba 200,400`);
+  });
+
+  await step('Revisiones opuestas simultáneas: un único resultado', async () => {
+    const route = `/budget/${gid}/settlements/payments`;
+    const registered = await api(c.token, 'POST', route, {
+      from_user_id: uc, to_user_id: ua, amount: 20, payment_method: 'efectivo_presencial',
+      note: 'Prueba de revisión simultánea',
+    });
+    const paymentToReview = registered.paymentHistory?.find((p) => p.status === 'pendiente_validacion');
+    assert(paymentToReview?.id, 'falta el pago para revisiones opuestas');
+    const review = `${route}/${paymentToReview.id}/review`;
+    const responses = await Promise.all([
+      api(a.token, 'PATCH', review, { status: 'confirmado' }, { raw: true }),
+      api(a.token, 'PATCH', review, { status: 'rechazado', rejection_reason: 'Prueba concurrente' }, { raw: true }),
+    ]);
+    const statuses = responses.map((res) => res.status);
+    const dashboard = await api(a.token, 'GET', `/budget/${gid}/dashboard`);
+    const item = dashboard.paymentHistory?.find((p) => String(p.id) === String(paymentToReview.id));
+    assert(item?.status === 'confirmado' || item?.status === 'rechazado', `estado final: ${item?.status}; HTTP ${statuses}`);
+    const expected = item.status === 'confirmado'
+      ? { [ua]: 90, [ub]: -50, [uc]: -40 }
+      : { [ua]: 110, [ub]: -50, [uc]: -60 };
+    assertBalances(dashboard.balances, expected);
+    const balances = await api(a.token, 'GET', `/budget/${gid}/balances`);
+    assertBalances(balances.data, expected);
+    const winner = item.status === 'confirmado' ? 0 : 1;
+    assert(statuses[winner] === 200 && statuses[1 - winner] === 400,
+      `revisiones opuestas: HTTP ${statuses}; estado final ${item.status}`);
   });
 
   await step('Recibo de cobro en PDF', async () => {
