@@ -748,6 +748,36 @@ function BottomNavbar({
 }) {
   const tabs = [
     {
+      id: "inicio",
+      label: "Itinerario",
+      color: "#1E6FD9",
+      bg: "#EEF4FF",
+      icon: (
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <polyline
+            points="9 22 9 12 15 12 15 22"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+    },
+    {
       id: "pagar",
       label: "Finanzas",
       color: "#0F766E",
@@ -774,36 +804,6 @@ function BottomNavbar({
             stroke="currentColor"
             strokeWidth="2"
             strokeLinecap="round"
-          />
-        </svg>
-      ),
-    },
-    {
-      id: "inicio",
-      label: "Itinerario",
-      color: "#1E6FD9",
-      bg: "#EEF4FF",
-      icon: (
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <polyline
-            points="9 22 9 12 15 12 15 22"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
           />
         </svg>
       ),
@@ -1024,7 +1024,7 @@ export function DashboardPage() {
     routeState?.activeTab ??
       (tabFromQuery && VALID_DASHBOARD_TABS.includes(tabFromQuery)
         ? tabFromQuery
-        : "pagar"),
+        : "inicio"),
   );
   const [isLoading, setIsLoading] = useState(false);
   const [forcedNotice, setForcedNotice] = useState<{
