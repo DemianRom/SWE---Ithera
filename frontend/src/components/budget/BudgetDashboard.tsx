@@ -163,7 +163,7 @@ function buildReceiptPdfDocument(data: {
     '0 -24 Td (Traveling - Comprobante financiero) Tj',
     // Body labels/values
     '/F1 12 Tf',
-    '0.16 0.22 0.36 rg',
+    '0.094 0.247 0.318 rg',
     '0 -70 Td (Folio) Tj',
     '240 0 Td (Fecha de emision) Tj',
     '-240 -20 Td',
@@ -190,35 +190,35 @@ function buildReceiptPdfDocument(data: {
     '0 -52 Td (Monto) Tj',
     '0 -20 Td',
     '/F1 22 Tf',
-    '0.12 0.44 0.86 rg',
+    '0.031 0.471 0.812 rg',
     `(${esc(data.monto)}) Tj`,
     '/F1 11 Tf',
-    '0.32 0.40 0.54 rg',
+    '0.322 0.424 0.475 rg',
     '0 -42 Td (Snapshot inmutable del estado de deuda al momento de emision.) Tj',
     'ET',
   ].join('\n')
 
   const draw = [
     // Header background
-    '0.12 0.04 0.36 rg',
+    '0.027 0.231 0.322 rg',
     '40 740 515 90 re',
     'f',
     // Main card
-    '0.96 0.96 0.99 rg',
+    '0.957 0.976 0.980 rg',
     '72 250 451 480 re',
     'f',
     // Card border
-    '0.82 0.85 0.93 RG',
+    '0.796 0.867 0.890 RG',
     '1 w',
     '72 250 451 480 re',
     'S',
     // Horizontal separators
-    '0.86 0.89 0.95 RG',
+    '0.796 0.867 0.890 RG',
     '0.8 w',
-    '92 586 m 503 586 l S',
-    '92 512 m 503 512 l S',
-    '92 438 m 503 438 l S',
-    '92 364 m 503 364 l S',
+    '92 574 m 503 574 l S',
+    '92 500 m 503 500 l S',
+    '92 426 m 503 426 l S',
+    '92 352 m 503 352 l S',
   ].join('\n')
 
   const contentStream = `${draw}\n${lines}`
@@ -1203,26 +1203,26 @@ export const BudgetDashboard: FC<Props> = ({
                         <meta name="viewport" content="width=device-width,initial-scale=1" />
                         <title>Resumen grupal de liquidacion</title>
                         <style>
-                          :root{--ink:#1E0A4E;--ink-soft:#2E1767;--blue:#1E6FD9;--paper:#fff;--muted:#64748B;}
+                          :root{--ink:#073B52;--ink-soft:#075B85;--blue:#0878CF;--paper:#fff;--muted:#526C79;}
                           *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-                          body{margin:0;font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif;background:linear-gradient(145deg,#EBE6FA 0%,#EAF2FF 100%);padding:24px;color:#243247;}
-                          .sheet{max-width:920px;margin:0 auto;background:var(--paper);border:1px solid #D9E4F7;border-radius:20px;overflow:hidden;box-shadow:0 24px 56px rgba(30,10,78,.18);}
+                          body{margin:0;font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif;background:linear-gradient(145deg,#F4F9FA 0%,#E8F4FA 100%);padding:24px;color:#183F51;}
+                          .sheet{max-width:920px;margin:0 auto;background:var(--paper);border:1px solid #CBDDE3;border-radius:20px;overflow:hidden;box-shadow:0 24px 56px rgba(7,59,82,.18);}
                           .hero{background:linear-gradient(120deg,var(--ink),var(--ink-soft));color:#fff;padding:28px 30px;}
                           .hero h1{margin:0;font-size:30px;}
                           .hero p{margin:8px 0 0;font-size:14px;color:rgba(255,255,255,.9);}
                           .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px;}
                           .metric{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.24);padding:10px;border-radius:12px;}
                           .metric b{display:block;font-size:20px;margin-top:4px;}
-                          .content{padding:18px 20px 26px;background:linear-gradient(180deg,#FAFCFF 0%,#FFFFFF 18%);}
-                          .section{border:1px solid #DEE7FB;border-radius:16px;background:#fff;overflow:hidden;}
-                          .section h3{margin:0;padding:12px 14px;background:linear-gradient(90deg,#F3EEFF,#F8FAFF);border-bottom:1px solid #E5ECFA;color:var(--ink);}
+                          .content{padding:18px 20px 26px;background:linear-gradient(180deg,#F4F9FA 0%,#FFFFFF 18%);}
+                          .section{border:1px solid #CBDDE3;border-radius:16px;background:#fff;overflow:hidden;}
+                          .section h3{margin:0;padding:12px 14px;background:linear-gradient(90deg,#E8F4FA,#F4F9FA);border-bottom:1px solid #CBDDE3;color:var(--ink);}
                           .body{padding:14px;}
-                          .row{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px dashed #E6ECFA;}
+                          .row{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px dashed #E8F4FA;}
                           .row:last-child{border-bottom:0;}
-                          .label{color:#55637E;font-size:13px;}
-                          .value{font-weight:700;color:#1E0A4E;}
-                          .footer{border-top:1px solid #E5ECFA;background:#FAFCFF;padding:12px 20px;color:var(--muted);font-size:11px;display:flex;justify-content:space-between;}
-                          @media print{body{background:#EEE8FB;padding:0}.sheet{border:0;border-radius:0;box-shadow:none;max-width:100%}@page{size:A4;margin:10mm}}
+                          .label{color:#526C79;font-size:13px;}
+                          .value{font-weight:700;color:#073B52;}
+                          .footer{border-top:1px solid #CBDDE3;background:#F4F9FA;padding:12px 20px;color:var(--muted);font-size:11px;display:flex;justify-content:space-between;}
+                          @media print{body{background:#F4F9FA;padding:0}.sheet{border:0;border-radius:0;box-shadow:none;max-width:100%}@page{size:A4;margin:10mm}}
                         </style>
                       </head>
                       <body>
