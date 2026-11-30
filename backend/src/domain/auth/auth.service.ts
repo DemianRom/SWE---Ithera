@@ -75,11 +75,13 @@ export const syncUserToLocal = async (token: string) => {
   const user = data.user;
 
   // Verificar si el usuario ya existe en la tabla local
-  const { data: existingUser } = await supabaseAdmin
+  const { data: existingUser, error: lookupError } = await supabaseAdmin
     .from('usuarios')
     .select('id_usuario, nombre')
     .eq('auth_user_id', user.id)
     .maybeSingle();
+
+  if (lookupError) return { data: null, error: lookupError };
 
   // Si ya existe, solo actualizar email y proveedor (NO sobreescribir nombre)
   if (existingUser) {
@@ -113,11 +115,24 @@ export const syncUserToLocal = async (token: string) => {
     proveedor_auth: (user.app_metadata?.['provider'] as string) ?? 'email',
   };
 
-  return supabaseAdmin
+  const inserted = await supabaseAdmin
     .from('usuarios')
     .insert(insertPayload)
     .select()
     .single();
+
+  // Dos sincronizaciones simultáneas pueden intentar crear el mismo perfil.
+  // Solo recuperamos el perfil si coincide el ID de autenticación; otros
+  // conflictos de unicidad deben conservar su error original.
+  if (inserted.error?.code === '23505') {
+    const existing = await supabaseAdmin
+      .from('usuarios')
+      .select('*')
+      .eq('auth_user_id', user.id)
+      .maybeSingle();
+    if (existing.data) return { data: existing.data, error: null };
+  }
+  return inserted;
 };
 
 export const getUserByAuthId = async (authUserId: string) => {
