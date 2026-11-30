@@ -6,7 +6,7 @@ export const baseTemplate = ({
   content: string;
 }) => {
   return `
-    <div style="margin:0; padding:24px; background-color:#f5f7fb;">
+    <div style="margin:0; padding:24px; background-color:#f4f9fa;">
       <div
         style="
           max-width:560px;
@@ -15,12 +15,12 @@ export const baseTemplate = ({
           border-radius:16px;
           padding:32px 24px;
           font-family:Arial, Helvetica, sans-serif;
-          color:#1f2937;
+          color:#183f51;
           text-align:center;
           box-shadow:0 4px 14px rgba(0,0,0,0.06);
         "
       >
-        <div style="margin-bottom:24px; font-size:26px; font-weight:800; letter-spacing:-0.02em; color:#1E0A4E;">
+        <div style="margin-bottom:24px; font-size:26px; font-weight:800; letter-spacing:-0.02em; color:#0878cf;">
           Traveling
         </div>
 
@@ -29,7 +29,7 @@ export const baseTemplate = ({
             margin:0 0 16px 0;
             font-size:28px;
             line-height:1.2;
-            color:#111827;
+            color:#073b52;
           "
         >
           ${title}
@@ -39,7 +39,7 @@ export const baseTemplate = ({
           style="
             font-size:15px;
             line-height:1.6;
-            color:#4b5563;
+            color:#526c79;
             text-align:center;
           "
         >
@@ -50,10 +50,10 @@ export const baseTemplate = ({
           style="
             margin-top:32px;
             padding-top:20px;
-            border-top:1px solid #e5e7eb;
+            border-top:1px solid #cbdde3;
             font-size:12px;
             line-height:1.5;
-            color:#9ca3af;
+            color:#526c79;
           "
         >
           Traveling • Las cuentas compartidas de tu viaje

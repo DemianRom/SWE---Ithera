@@ -312,7 +312,7 @@ const buildInviteEmailHtml = ({
       Has recibido una invitación para unirte al grupo:
     </p>
 
-    <p style="margin:0 0 10px 0; font-size:18px; font-weight:700; color:#111827;">
+    <p style="margin:0 0 10px 0; font-size:18px; font-weight:700; color:#073b52;">
       ${groupName}
     </p>
 
@@ -339,17 +339,17 @@ const buildInviteEmailHtml = ({
       style="
         display:inline-block;
         padding:12px 24px;
-        background-color:#4CAF50;
+        background-color:#0878cf;
         color:#ffffff;
         text-decoration:none;
-        border-radius:8px;
+        border-radius:12px;
         font-weight:700;
       "
     >
       Unirme al grupo
     </a>
 
-    <p style="margin:24px 0 0 0; font-size:12px; color:#9ca3af;">
+    <p style="margin:24px 0 0 0; font-size:12px; color:#526c79;">
       ${
         isPrivateGroup
           ? 'Esta invitación es personal, de un solo uso y solo funciona con el correo al que fue enviada. Si no esperabas esta invitación, puedes ignorar este correo.'
